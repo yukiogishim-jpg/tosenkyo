@@ -9,53 +9,62 @@ import { renderer, scene, camera, CAM, LOOK, spot, pillowMesh, btMesh, makeFan, 
 import { decidePre } from './fx/pre.js';
 import { showCut } from './fx/cutin.js';
 import { TIME_LIMIT, THROWS, STAGES } from './game/stages.js';
+import { initStory } from './story/index.js';
 import { cpuAim } from './game/cpu.js';
 import { got, updMeiBtn } from './ui/book.js';
 $('mute').addEventListener('click', () => { const muted = toggleMute(); $('mute').textContent = muted ? '音なし' : '音あり'; });
-const M = { st: 0, round: 1, turn: 'p', p: 0, c: 0, wind: { x: 0, z: 0 }, log: [] };
+const M = { st: 0, S: STAGES[0], round: 1, turn: 'p', p: 0, c: 0, wind: { x: 0, z: 0 }, log: [], onEnd: null, hooks: null };
+// 物語モード用：対戦中の出来事を知らせる（桐壺の指南など）。対戦の結果には一切関わらない
+const hook = (name, data) => { if (M.hooks && M.hooks[name]) M.hooks[name](data); };
+const throwsN = () => M.S.throws || THROWS;
 const G = { timer: TIME_LIMIT, lastSec: TIME_LIMIT, yc: [0, 0, 0, 0, 0], hits: 0, score: 0, throws: 0, streak: 0, best: 0, px: 0, pz: -2, state: 'aim', TH: null, hs: 0, shake: 0 };
 try { G.best = +localStorage.getItem('tsk_test_best') || 0; } catch (e) {}
 function place() { pillowMesh.position.set(G.px, PILLOW.hy, G.pz); btMesh.position.set(G.px, PILLOW.top + .006, G.pz); btMesh.quaternion.set(0, 0, 0, 1); spot.target.position.set(G.px, 0, G.pz); }
 function hud() {
-  $('hits').textContent = M.p; $('stk').textContent = M.c; $('cName').textContent = STAGES[M.st].foe;
+  $('hits').textContent = M.p; $('stk').textContent = M.c; $('cName').textContent = M.S.foe;
   $('sideP').classList.toggle('act', M.turn === 'p'); $('sideC').classList.toggle('act', M.turn === 'c');
-  $('round').textContent = `${M.round} / ${THROWS}投目`;
+  $('round').textContent = `${M.round} / ${throwsN()}投目`;
   const w = Math.hypot(M.wind.x, M.wind.z);
   $('wVal').textContent = w < .05 ? '無風' : `${w.toFixed(1)} m/s`;
   const ws = document.querySelector('#wind svg'); ws.style.transform = `rotate(${Math.atan2(M.wind.z, M.wind.x) * 180 / Math.PI}deg)`; ws.style.opacity = w < .05 ? .2 : 1;
 }
 function newWind() {
-  const S = STAGES[M.st];
+  const S = M.S;
   if (!S.wind && !S.windVar) { M.wind = { x: 0, z: 0 }; return; }
   const base = S.wind ? (S.baseA != null ? S.baseA : (S.baseA = Math.random() * Math.PI * 2)) : Math.random() * Math.PI * 2;
   const mag = S.wind + Math.random() * S.windVar, a = base + (S.wind ? rnd(-.6, .6) : 0);
   M.wind = { x: Math.cos(a) * mag, z: Math.sin(a) * mag };
 }
 function showTurn(txt, me) { const e = $('turn'); e.textContent = txt; e.className = 'on' + (me ? ' me' : ''); clearTimeout(showTurn.t); showTurn.t = setTimeout(() => e.className = '', 900); }
-function startStage(i) {
-  M.st = i; M.round = 1; M.turn = 'p'; M.p = 0; M.c = 0; M.log = [];
-  const S = STAGES[i]; S.baseA = null;
+function startStage(i, opts = {}) {
+  const S = typeof i === 'number' ? STAGES[i] : i;
+  M.st = typeof i === 'number' ? i : -1; M.S = S; M.onEnd = opts.onEnd || null; M.hooks = opts.hooks || null;
+  M.round = 1; M.turn = 'p'; M.p = 0; M.c = 0; M.log = [];
+  S.baseA = null;
   Object.assign(TUNE, { wind: 1, gust: S.gust, floorFric: S.floorFric });
   applyLook(S.look); G.px = S.px; G.pz = S.pz;
   $('cAct').textContent = S.act; $('cStage').textContent = S.name; $('cGim').innerHTML = S.gim;
   $('cFoe').textContent = S.foe; $('cRank').textContent = S.rank;
-  $('cRule').innerHTML = `交互に${THROWS}投ずつ、銘の点の合計で勝負。<br>あなたが先攻。投げるまでの制限時間は${TIME_LIMIT}秒。`;
-  $('res').classList.remove('on'); $('card').classList.add('on');
+  $('cRule').innerHTML = `交互に${throwsN()}投ずつ、銘の点の合計で勝負。<br>あなたが先攻。投げるまでの制限時間は${TIME_LIMIT}秒。`;
+  $('res').classList.remove('on');
+  if (opts.noCard) $('card').classList.remove('on'); else $('card').classList.add('on');
   G.state = 'card'; place(); newWind(); hud();
+  if (opts.noCard) beginTurn();
 }
 function beginTurn() {
   place(); newWind(); hud();
-  if (M.turn === 'p') { G.state = 'aim'; G.timer = TIME_LIMIT; G.lastSec = TIME_LIMIT; showTurn('あなたの番', true); }
-  else { G.state = 'cpu'; G.cpuT = 1.1; showTurn(`${STAGES[M.st].foe}の番`); }
+  if (M.turn === 'p') { G.state = 'aim'; G.timer = TIME_LIMIT; G.lastSec = TIME_LIMIT; showTurn('あなたの番', true); hook('aimStart', { round: M.round }); }
+  else { G.state = 'cpu'; G.cpuT = 1.1; showTurn(`${M.S.foe}の番`); hook('cpuTurn', { round: M.round }); }
 }
 function nextTurn() {
   if (G.TH) scene.remove(G.TH.mesh); G.TH = null;
   if (M.turn === 'p') M.turn = 'c'; else { M.turn = 'p'; M.round++; }
-  if (M.round > THROWS) { endMatch(); return; }
+  if (M.round > throwsN()) { endMatch(); return; }
   beginTurn();
 }
 function endMatch() {
-  G.state = 'end'; const S = STAGES[M.st], win = M.p > M.c, draw = M.p === M.c;
+  G.state = 'end'; const S = M.S, win = M.p > M.c, draw = M.p === M.c;
+  if (M.onEnd) { const f = M.onEnd; M.onEnd = null; M.hooks = null; G.state = 'story'; setTimeout(() => f({ win, draw, p: M.p, c: M.c }), 600); return; }
   $('rAct').textContent = `${S.act}　${S.name}`;
   $('rTitle').textContent = draw ? '引き分け' : win ? '勝ち' : '負け';
   $('rP').textContent = M.p; $('rC').textContent = M.c; $('rCN').textContent = S.foe;
@@ -81,13 +90,13 @@ function readSling() {
   aimS.yaw = clamp(Math.atan2(-dx, Math.max(30, pull)) * .9, -.45, .45);
 }
 const app = $('app');
-app.addEventListener('pointerdown', e => { ensureAudio(); if (e.target.id === 'mute' || e.target.closest('#meiBtn') || e.target.closest('#book') || e.target.closest('.ov')) return; e.preventDefault(); if (G.state !== 'aim') return; down = true; G.downT = performance.now(); sx = cx = e.clientX; sy = cy = e.clientY; try { app.setPointerCapture(e.pointerId); } catch (_) {} });
-app.addEventListener('pointermove', e => { if (!down) return; cx = e.clientX; cy = e.clientY; readSling(); updAim(); sStretch(aimS.power); });
+app.addEventListener('pointerdown', e => { ensureAudio(); if (e.target.id === 'mute' || e.target.id === 'toTitle' || e.target.closest('#meiBtn') || e.target.closest('#book') || e.target.closest('.ov')) return; e.preventDefault(); if (G.state !== 'aim') return; down = true; G.downT = performance.now(); sx = cx = e.clientX; sy = cy = e.clientY; try { app.setPointerCapture(e.pointerId); } catch (_) {} });
+app.addEventListener('pointermove', e => { if (!down) return; cx = e.clientX; cy = e.clientY; readSling(); updAim(); sStretch(aimS.power); if (aimS.power > .15) hook('pull'); if (Math.abs(aimS.yaw) > .12) hook('yaw'); });
 app.addEventListener('pointerup', () => {
   if (!down) return; down = false; aim3.visible = false;
   if (G.state !== 'aim' || aimS.power < .08) { aimS.power = 0; return; }
   const ph = ((performance.now() - G.downT) % 1000) / 1000, kai = ph < .09 || ph > .93;
-  if (kai) { const k = $('kaishin'); k.className = ''; void k.offsetWidth; k.className = 'on'; sKaishin(); }
+  if (kai) { const k = $('kaishin'); k.className = ''; void k.offsetWidth; k.className = 'on'; sKaishin(); hook('kaishin'); }
   sSnap(aimS.power); throwFan(aimS.power, aimS.yaw, kai); aimS.power = 0;
 });
 app.addEventListener('pointercancel', () => { down = false; aim3.visible = false; aimS.power = 0; });
@@ -189,7 +198,8 @@ function finish() {
     let main = '手習' + (cm <= 6 ? '　おしい！' : ''), sub;
     if (Math.abs(dx) > .13 && Math.abs(dx) > Math.abs(dz) * .7) sub = dx > 0 ? '右にそれた → 少し左へ' : '左にそれた → 少し右へ';
     else if (dz > .1) sub = '手前 → もう少し速く'; else if (dz < -.15) sub = '奥 → もう少しゆっくり'; else sub = `あと${cm}cm`;
-    if (T.who === 'p') say(main, sub); else say(`${STAGES[M.st].foe}：手習`, '0点');
+    if (T.who === 'p') say(main, sub); else say(`${M.S.foe}：手習`, '0点');
+    hook('tenarai', { who: T.who, hint: sub });
     G.state = 'reset'; G.rt = -.3;
   } else {
     G.next = true; G.state = 'reveal';
@@ -205,9 +215,10 @@ function reveal(key) {
   if (G.TH.who === 'p') M.p += pts; else M.c += pts; M.log.push({ who: G.TH.who, name: m.name, pts }); hud();
   const isNew = G.TH.who === 'p' && !got[key]; if (G.TH.who === 'p') got[key] = (got[key] || 0) + 1; try { localStorage.setItem('tsk_mei', JSON.stringify(got)); } catch (e) {} updMeiBtn();
   $('ykT').textContent = (isNew ? '新しい銘！　' : '') + m.how;
-  $('ykN').textContent = m.name; $('ykR').textContent = m.read; $('ykP').textContent = `${G.TH.who === 'p' ? 'あなた' : STAGES[M.st].foe}　+${pts}点`;
+  $('ykN').textContent = m.name; $('ykR').textContent = m.read; $('ykP').textContent = `${G.TH.who === 'p' ? 'あなた' : M.S.foe}　+${pts}点`;
   const y = $('yk'); y.className = ''; void y.offsetWidth; y.className = 'on r' + Math.max(1, r);
   sReveal(Math.max(1, r));
+  hook('reveal', { key, who: G.TH.who, tier: r });
   const b = btMesh.position;
   if (r >= 2) {
     FX.flash = r >= 3 ? 1 : .6; FX.ca = [0, 0, .015, .03, .05][r]; FX.blur = [0, 0, .08, .18, .28][r]; G.shake = [0, 0, .03, .05, .09][r]; G.punch = 1;
@@ -230,6 +241,16 @@ function resetTurn() { nextTurn(); return;
 /* ---------- ループ ---------- */
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < .7 ? 40 : 32; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize(); startStage(0);
+// 最初はタイトル画面。「自由対戦」はいままでの3幕、「物語」はプロローグから
+initStory({
+  startFree() { ensureAudio(); startStage(0); },
+  startBattle(stage, opts) { ensureAudio(); startStage(stage, Object.assign({ noCard: true }, opts)); },
+  idle() {
+    G.state = 'story'; G.hs = 0; G.after = null; G.cut = 0; M.onEnd = null; M.hooks = null;
+    if (G.TH) scene.remove(G.TH.mesh); G.TH = null; down = false; aim3.visible = false; aimS.power = 0; held.visible = false;
+    ['card', 'res', 'yk', 'hit', 'msg', 'turn', 'cutG'].forEach(id => $(id).classList.remove('on')); $('yk').className = ''; $('hit').className = ''; $('cutG').className = '';
+  },
+});
 camera.position.copy(CAM); camera.lookAt(LOOK);
 let last = performance.now(), tt = 0;
 function loop(n) {
@@ -242,13 +263,13 @@ function loop(n) {
     G.timer -= dt; const sec = Math.ceil(Math.max(0, G.timer));
     $('tNum').textContent = sec; $('tArc').style.strokeDashoffset = (157.1 * (1 - Math.max(0, G.timer) / TIME_LIMIT)).toFixed(1);
     tEl.className = sec <= 5 ? 'warn' : '';
-    if (sec !== G.lastSec) { G.lastSec = sec; if (sec <= 5 && sec > 0) sTickT(sec <= 3); }
+    if (sec !== G.lastSec) { G.lastSec = sec; if (sec <= 5 && sec > 0) sTickT(sec <= 3); if (sec === 5) hook('timer5'); }
     if (G.timer <= 0) {
       if (down && aimS.power >= .08) { down = false; aim3.visible = false; sSnap(aimS.power); throwFan(aimS.power, aimS.yaw); aimS.power = 0; say('時間切れ', '引いていた強さで投げた'); }
       else { down = false; aim3.visible = false; aimS.power = 0; sTimeUp(); M.log.push({ who: 'p', name: '時間切れ', pts: 0 }); say('時間切れ', '0点'); G.state = 'reset'; G.rt = -.4; }
     }
   } else tEl.className = 'off';
-  if (G.state === 'cpu') { G.cpuT -= dt; if (G.cpuT <= 0) { const a = cpuAim(STAGES[M.st], M.wind, G.px, G.pz); sSnap(a.p); throwFan(a.p, a.y); } }
+  if (G.state === 'cpu') { G.cpuT -= dt; if (G.cpuT <= 0) { const a = cpuAim(M.S, M.wind, G.px, G.pz); sSnap(a.p); throwFan(a.p, a.y); } }
   if (G.state === 'beach' ) {}
   if (sea.visible) { const pa = sea.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.array[i * 3 + 2] = seaBase[i * 3 + 2] + Math.sin(tt * 1.4 + seaBase[i * 3] * .8 + seaBase[i * 3 + 1] * .6) * .06; pa.needsUpdate = true; sea.geometry.computeVertexNormals(); }
   if (G.cut > 0) G.cut -= dt; else if (G.state === 'fly') play(dt);
