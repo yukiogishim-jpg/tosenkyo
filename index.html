@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>投扇興 楽しいかテスト</title>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas><canvas id="trail"></canvas>
+  <div id="top">
+    <div class="side" id="sideP"><div class="lbl">あなた</div><div class="big" id="hits">0</div></div>
+    <div class="side" id="sideC" style="text-align:right"><div class="lbl" id="cName">CPU</div><div class="big" id="stk">0</div></div>
+  </div>
+  <div id="timer"><svg viewBox="0 0 58 58"><circle class="bg" cx="29" cy="29" r="25"/><circle class="fg" id="tArc" cx="29" cy="29" r="25" stroke-dasharray="157.1" stroke-dashoffset="0"/></svg><b id="tNum">15</b></div>
+  <div id="info"><div id="round">1 / 5投目</div><div id="wind"><svg viewBox="0 0 34 18"><path d="M2 9 H27" stroke="#f3e6c8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M22 3 L31 9 L22 15" stroke="#ff6a3d" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="wVal">無風</span></div></div>
+  <div id="turn"></div>
+  <div id="msg"></div>
+  <div id="hit"><b>命中</b><small></small></div>
+  <div id="yk"><div class="br"></div><div class="rd" id="ykR"></div><div class="nm" id="ykN"></div><div class="pt" id="ykP"></div><div class="tip" id="ykT"></div></div>
+  <div id="hint">指を下へ引いて、離すと飛ぶ</div>
+  <div id="cutG"><div class="rays"></div><div class="glow"></div><div class="streaks" id="streaks"></div><div class="ttl" id="cutT">好投</div><div class="sub" id="cutS"></div></div>
+  <div id="kaishin">会心</div>
+  <div id="bezel"><i></i><i></i><i></i><i></i></div>
+  <div id="flash"></div>
+  <button id="meiBtn">銘帳 0 / 20</button>
+  <div id="book"><h2>銘 帳</h2><div class="sub" id="bookSub"></div><div id="bookList"></div><button id="bookClose">閉じる</button></div>
+  <div id="foot"><span>対戦テスト版</span><button id="mute">音あり</button></div>
+  <div id="card" class="ov on"><div class="pn">
+    <div class="ck" id="cAct">第一幕</div><h1 id="cStage">座敷</h1><div class="cs" id="cGim"></div>
+    <div class="vs"><div><small>あなた</small><b>挑戦者</b></div><span>対</span><div><small id="cRank">相手</small><b id="cFoe">小春</b></div></div>
+    <div class="cr" id="cRule"></div>
+    <button id="cGo">勝負</button>
+  </div></div>
+  <div id="res" class="ov"><div class="pn">
+    <div class="ck" id="rAct"></div><h1 id="rTitle">勝ち</h1>
+    <div class="sc"><div><small>あなた</small><b id="rP">0</b></div><span>－</span><div><small id="rCN">CPU</small><b id="rC">0</b></div></div>
+    <div class="cr" id="rLog"></div>
+    <button id="rGo">次の幕へ</button><button id="rAgain" class="sub">もう一度</button>
+  </div></div>
+  <div id="loading">準備中…</div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
