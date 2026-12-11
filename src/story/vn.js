@@ -1,6 +1,6 @@
 // 会話シーンのしくみ（立ち絵が表情を変えて動く 2D の紙芝居）。
 // 台本データ（prologue.js）を上から順に進める。画面をタップすると次へ。
-import { HERO, kiriSVG, KAGE_SVG } from './art.js';
+import { HERO, kiriImg, KAGE_SVG } from './art.js';
 import { sThunder, sTap, sPop, sCut, rainOn, rainOff, ensureAudio } from '../audio/sound.js';
 
 const NAMES = { hero: null, kiri: '桐壺', kage: '影晴明' };
@@ -61,7 +61,7 @@ export function createVN(ctx) {
   // ---- 立ち絵 ----
   function spriteSrc(id, step) {
     if (id === 'hero') return HERO[step.pose || step.face || 'normal'] || HERO.normal;
-    if (id === 'kiri') return kiriSVG(step.face || 'normal');
+    if (id === 'kiri') return kiriImg(step.face || 'normal');
     return KAGE_SVG;
   }
   function show(step) {

@@ -2,7 +2,7 @@
 // 対戦そのもの（物理・銘・演出）は main.js のまま。ここは「いつ・どの相手と戦うか」と、会話・指南だけを受け持つ。
 import './story.css';
 import { createVN } from './vn.js';
-import { KEY_ART, kiriSVG } from './art.js';
+import { KEY_ART, KIRI_FACE } from './art.js';
 import { OPENING, TIPS, LOSE, AFTER } from './prologue.js';
 import { TUTORIAL } from '../game/stages.js';
 import { ensureAudio, rainOn, rainOff } from '../audio/sound.js';
@@ -100,7 +100,7 @@ export function initStory(api) {
   let tipT = 0;
   function showTip(key, data = {}, ms = 5200) {
     const t = TIPS[key]; if (!t) return;
-    tip.querySelector('img').src = kiriSVG(t.face);
+    tip.querySelector('img').src = KIRI_FACE;
     tip.querySelector('p').textContent = t.text.replace('{hint}', data.hint || '');
     tip.classList.add('on'); clearTimeout(tipT); tipT = setTimeout(() => tip.classList.remove('on'), ms);
   }

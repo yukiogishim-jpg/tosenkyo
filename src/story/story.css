@@ -18,6 +18,8 @@
 #story .sp[data-pos=left]{left:31%}
 #story .sp[data-pos=right]{left:69%}
 #story .sp.hero{bottom:22%}
+#story .sp.kiri{bottom:21%;width:min(100vw,500px)}
+#story .sp.kiri.small{width:min(80vw,400px)}
 #story .sp.talk{z-index:2}
 #story .sp.dim{filter:brightness(.45) drop-shadow(0 0 10px rgba(0,0,0,.6))}
 #story .sp.out{animation:spOut .3s forwards}
@@ -108,7 +110,7 @@
 /* 対戦中の桐壺の指南 */
 #tip{position:fixed;left:10px;right:10px;top:calc(max(14px,env(safe-area-inset-top)) + 118px);z-index:40;display:flex;align-items:flex-start;gap:8px;pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .25s;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
 #tip.on{opacity:1;transform:none}
-#tip img{width:64px;height:90px;object-fit:cover;object-position:50% 18%;border-radius:50%/40%;border:2px solid #ff8a3d;background:#1a1028;flex:none}
+#tip img{width:64px;height:64px;object-fit:cover;object-position:50% 50%;border-radius:12px;border:2px solid #ff8a3d;background:#1a1028;flex:none}
 #tip p{margin:0;padding:10px 12px;background:rgba(14,10,24,.9);border:1px solid #ff8a3d;border-radius:4px 14px 14px 14px;font-size:14px;line-height:1.6;color:#f6ecd6}
 #brain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
 #brain.on{display:block}
