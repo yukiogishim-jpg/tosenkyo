@@ -46,5 +46,19 @@ function sHit(streak) {
   [1046.5, 1318.5, 1568, 2093].slice(0, 2 + Math.min(up, 2)).forEach(f => [-9, 0, 9].forEach(dn => { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * (1 + up * .03); o.detune.value = dn; const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900; const g = actx.createGain(); env(g, t + .03, .04, .004, 1.1); o.connect(hp); hp.connect(g); g.connect(master); o.start(t + .03); o.stop(t + 1.3); }));
   osc('sine', 1700, 5200, t + .02, .6, .12, .004);
 }
-export function toggleMute() { ensureAudio(); muted = !muted; return muted; }
+// ----- 物語モード用 -----
+function sThunder() { if (!can()) return; const t = T0(); noise(t, 'lowpass', 1800, .6, .9, .25, 300); osc('sine', 70, 28, t + .05, 1.4, .9, .01); noise(t + .1, 'lowpass', 300, .7, .7, 1.6, 80); }
+function sTap() { if (!can()) return; const t = T0(); osc('triangle', 1800, 1800, t, .02, .03, .001); }
+function sPop() { if (!can()) return; const t = T0(); osc('sine', 300, 900, t, .12, .3, .004); osc('triangle', 1200, 1200, t + .05, .1, .08, .002); }
+let rainSrc = null;
+function rainOn(level = .12) {
+  if (!actx || rainSrc) return;
+  const s = actx.createBufferSource(); s.buffer = nb; s.loop = true;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = .4;
+  const g = actx.createGain(); g.gain.value = muted ? 0 : level;
+  s.connect(f); f.connect(g); g.connect(master); s.start(); rainSrc = { s, g, level };
+}
+function rainOff() { if (!rainSrc) return; try { rainSrc.g.gain.setTargetAtTime(0, actx.currentTime, .3); rainSrc.s.stop(actx.currentTime + 1.5); } catch (e) {} rainSrc = null; }
+export { sThunder, sTap, sPop, rainOn, rainOff };
+export function toggleMute() { ensureAudio(); muted = !muted; if (rainSrc) rainSrc.g.gain.value = muted ? 0 : rainSrc.level; return muted; }
 export { ensureAudio, sWhoosh, sThud, sKnock, sCut, sKaishin, sSnap, sStretch, sSlow, sReveal, sTickT, sTimeUp, sHit };
