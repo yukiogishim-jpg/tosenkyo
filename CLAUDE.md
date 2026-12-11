@@ -47,8 +47,8 @@ App Store と Google Play での配信が目標。
 - キャラクターデザインは未定。決まったら差し替えられるよう、見た目はデータと分けて作る。
 
 ## 技術構成
-- いまは単一 HTML。three.js r128 と cannon.js 0.6.2 を CDN から読み込んでいる。
-- 移行先：Vite + 素の JavaScript（ES modules）。three.js と cannon を npm で同梱し、オフラインで動くこと。
+- Vite + 素の JavaScript（ES modules）。three.js 0.128.0 と cannon 0.6.2 を npm で同梱（版は固定。オフラインで動く）。
+- 移行は済み（開発の順番1）。`tests/parity.test.js` が、`legacy/TOSENKYO_TEST.html` の物理・銘の判定と `src/sim` の結果が完全に一致することを確かめている。物理や判定をわざと変えたときは、このテストの扱いをオーナーと相談する。
 - 物理は決定論的に動くことが前提（同じ入力と乱数シードなら同じ結果）。物理ライブラリを替えると感触と出現率が変わるので、替えるときは必ず相談する。
 - 音は Web Audio API で全部合成（音声ファイルなし）。
 - ネイティブ化：Capacitor（iOS / Android）。
